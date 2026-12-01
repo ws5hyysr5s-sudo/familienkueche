@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#315b45">
+<title>Familienküche</title>
+<style>
+:root{--green:#315b45;--mint:#eaf1eb;--paper:#fbfaf6;--ink:#243129;--muted:#6d786f;--line:#e2e8e1;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:5}
+header small{opacity:.8}header h1{margin:4px 0;font-size:26px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 14px;background:white;border-bottom:1px solid var(--line);position:sticky;top:85px;z-index:4}
+nav button,.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--mint);color:var(--green);font-weight:650;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--green);color:white}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}
+h2{font-size:21px;margin:8px 0 14px}h3{font-size:17px;margin:0 0 8px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #183a2110}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d5ded5;border-radius:11px;background:white;font:inherit;color:var(--ink);margin:5px 0 12px}
+label{font-size:13px;color:var(--muted);font-weight:650}
+button{cursor:pointer;font:inherit}.btn{display:inline-block;margin:4px 4px 4px 0}.btn.secondary{background:#f2f4f1;color:var(--ink)}.btn.danger{background:#fae9e7;color:#9b352b}
+.tabs{display:none}.tabs.active{display:block}
+.meal{padding:12px 0;border-bottom:1px solid var(--line)}.meal:last-child{border:0}
+.star{background:none;border:0;padding:2px;color:#c5a23b;font-size:22px}.stars{white-space:nowrap}
+.tag{display:inline-block;padding:4px 8px;border-radius:20px;background:var(--mint);color:var(--green);font-size:12px;margin:2px}
+ul{padding-left:20px;line-height:1.55}.ingredient{display:flex;gap:9px;align-items:flex-start;padding:5px 0}.ingredient input{width:auto;margin:3px 0}
+.notice{background:#fff8df;border:1px solid #f0dfaa;padding:12px;border-radius:12px;font-size:13px;line-height:1.45}
+.empty{padding:25px;text-align:center;color:var(--muted)}
+footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:var(--muted)}
+@media(min-width:650px){main{padding-top:24px}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Familienküche">
+<link rel="apple-touch-icon" href="./icon-192.png">
+\n</head>
+<body>
+<header><small>DEIN PERSÖNLICHER ESSENSPLANER</small><h1>🥕 Familienküche</h1><small>Gutes Essen. Weniger Planungsstress.</small></header>
+<nav>
+<button class="active" data-tab="week">Wochenplan</button><button data-tab="recipes">Rezepte</button><button data-tab="shopping">Einkauf</button><button data-tab="settings">Einstellungen</button>
+</nav>
+<main>
+<section id="week" class="tabs active">
+ <div class="row"><div><h2>Deine Woche</h2><div class="muted" id="weekLabel"></div></div><button class="btn primary" onclick="makePlan()">✨ Woche planen</button></div>
+ <div class="card"><div class="muted">Mittagessen · Montag bis Freitag · 13:00–14:00 Uhr</div><div id="weekMeals"></div></div>
+ <div class="notice">Die Planung verwendet deine persönlichen Sterne, die Kochhistorie und saisonale Stichwörter. Tausche einzelne Gerichte bei Bedarf aus.</div>
+ <button class="btn" onclick="exportCalendar()">📅 Kalenderdatei vorbereiten (.ics)</button>
+ <button class="btn secondary" onclick="exportData()">Daten sichern</button>
+</section>
+<section id="recipes" class="tabs">
+ <div class="row"><h2>Deine Rezepte</h2><button class="btn primary" onclick="showAdd()">＋ Rezept</button></div>
+ <div class="card" id="addForm" hidden>
+  <h3>Rezept hinzufügen</h3>
+  <label>Chefkoch- oder Rezeptlink</label><input id="recipeUrl" placeholder="https://www.chefkoch.de/rezepte/...">
+  <div class="notice">Dieser Prototyp kann eine URL speichern, aber Webseiten nicht zuverlässig direkt aus dem iPhone-Browser auslesen. Die Chefkoch-Daten des Testrezepts sind bereits unten angelegt. Weitere Rezepte können zunächst manuell ergänzt werden.</div>
+  <label>Gerichtname</label><input id="newName" placeholder="Name des Gerichts">
+  <label>Zutaten (eine pro Zeile, z. B. 2 Tomaten)</label><textarea id="newIngredients" rows="4"></textarea>
+  <label>Gesamtzeit in Minuten</label><input id="newTime" type="number" value="30">
+  <button class="btn primary" onclick="addRecipe()">Speichern</button><button class="btn secondary" onclick="document.getElementById('addForm').hidden=true">Abbrechen</button>
+ </div>
+ <div id="recipeList"></div>
+</section>
+<section id="shopping" class="tabs">
+ <h2>Einkaufsliste</h2><p class="muted">Zusammenstellung aus den Rezepten deines aktuellen Wochenplans.</p>
+ <div class="card" id="shoppingList"></div>
+ <button class="btn primary" onclick="shareShopping()">Mit Bring! teilen</button>
+ <button class="btn secondary" onclick="copyShopping()">Liste kopieren</button>
+ <div class="notice">Die Bring!-Übergabe nutzt die iOS-Teilen-Funktion. Ob Bring! den Text direkt als einzelne Einkaufspositionen übernimmt, hängt von der Unterstützung durch Bring! ab. Eine garantierte direkte Synchronisation ist nicht Bestandteil dieses Prototyps.</div>
+</section>
+<section id="settings" class="tabs">
+ <h2>Einstellungen</h2>
+ <div class="card">
+  <label>Mittagessen beginnt</label><input id="mealTime" type="time" value="13:00">
+  <label>Dauer (Minuten)</label><select id="mealDuration"><option>30</option><option>45</option><option selected>60</option><option>90</option></select>
+  <label>Portionen für die Einkaufsliste</label><input id="portions" type="number" min="1" value="4">
+  <button class="btn primary" onclick="saveSettings()">Einstellungen speichern</button>
+ </div>
+ <div class="card"><h3>Datenverwaltung</h3><button class="btn secondary" onclick="exportData()">Daten exportieren (JSON)</button><label class="btn secondary">Daten importieren<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label><p class="muted">Die Daten bleiben in diesem Browser auf diesem Gerät. Bitte exportiere regelmäßig eine Sicherung.</p></div>
+</section>
+</main>
+<footer>Familienküche · Prototyp 1.0 · Lokale Speicherung auf diesem Gerät</footer>
+<script>
+const seed = [{
+ id:"lachs-hartkaese-walnuss",name:"Lachs mit Hartkäse-Kräuter-Walnuss-Kruste",
+ url:"https://www.chefkoch.de/rezepte/2288881364998381/Lachs-mit-Hartkaese-Kraeuter-Walnuss-Kruste.html",
+ chefRating:4.8,chefVotes:834,rating:0,minutes:45,workMinutes:20,cookMinutes:25,portions:4,season:["Herbst","Winter"],category:"Fisch",lastCooked:null,
+ ingredients:[
+ ["800 g","Lachsfilet mit Haut"],["1","Bio-Zitrone"],["1 Zehe","Knoblauch"],["1 Bund","Petersilie, glatt"],["1 Stängel","Salbei"],["60 g","Walnüsse"],["40 g","italienischer Hartkäse"],["1 EL","weiche Butter"],["250 g","Vollmilchjoghurt"],["etwas","Meersalz und schwarzer Pfeffer"],["etwas","Butter für die Form"]
+ ],
+ method:"Lachs vorbereiten. Zitronenschale, Knoblauch, Kräuter, Walnüsse, Hartkäse und Butter zu einer Kruste vermengen. Auf dem Lachs verteilen und bei 200 °C Ober-/Unterhitze etwa 25 Minuten garen. Joghurt würzen und als Dip servieren.",
+ notes:"Chefkoch-Original: 4 Portionen, 45 Minuten Gesamtzeit. Chefkoch-Bewertung getrennt von deiner persönlichen Bewertung gespeichert."
+}];
+
+const lasagneSeed = {
+ id:"lasagne-chefkoch-745721177147257",name:"Lasagne – wie beim Italiener",
+ url:"https://www.chefkoch.de/rezepte/745721177147257/Lasagne.html",
+ chefRating:4.7,chefVotes:5053,rating:0,minutes:100,workMinutes:30,cookMinutes:70,restMinutes:10,portions:4,
+ season:["Herbst","Winter"],category:"Fleisch",lastCooked:null,
+ ingredients:[
+ ["1","Zwiebel"],["2","Knoblauchzehen"],["1 Bund","Petersilie"],["2 EL","Olivenöl"],
+ ["500 g","gemischtes Hackfleisch"],["1 EL","Tomatenmark"],["1 Dose (800 g)","geschälte Tomaten"],
+ ["50–100 ml","Rotwein, Brühe oder Balsamico"],["etwas","Salz und Pfeffer"],
+ ["30 g","Butter"],["40 g","Mehl"],["500 ml","Milch"],["2 TL","Zitronensaft"],
+ ["1 Msp.","frisch geriebene Muskatnuss"],["etwas","Fett für die Form"],["300 g","Lasagneplatten"],
+ ["200 g","geriebener Käse (z. B. Gouda, Emmentaler oder Mozzarella)"],["20 g","Butterflöckchen"]
+ ],
+ method:"Für die Bolognese Zwiebel, Knoblauch und Petersilie vorbereiten. Hackfleisch in Olivenöl kräftig anbraten, Zwiebeln, Knoblauch und Petersilie zugeben und mit Tomatenmark rösten. Tomaten und optional Rotwein, Brühe oder Balsamico einrühren, würzen und 30–40 Minuten offen köcheln lassen. Für die Béchamel Butter schmelzen, Mehl einrühren und hell anschwitzen. Milch portionsweise einrühren und 8–12 Minuten sanft köcheln lassen; mit Salz, Pfeffer, Zitronensaft und Muskat abschmecken. Backofen auf 180 °C Ober-/Unterhitze vorheizen. Bolognese, Lasagneplatten und Béchamel abwechselnd in eine gefettete Form schichten; mit Béchamel abschließen. Käse und Butterflöckchen darauf verteilen. 35–45 Minuten goldbraun backen und vor dem Anschneiden 10–15 Minuten ruhen lassen.",
+ notes:"Chefkoch-Original: 4 Portionen. Chefkoch-Bewertung 4,7/5 aus 5.053 Bewertungen; getrennt von deiner persönlichen Bewertung gespeichert."
+};
+
+
+const lachsSpinatSeed = {
+ id:"lachs-spinat-rolle-chefkoch-175281076600733",
+ name:"Lachs-Spinat-Rolle",
+ url:"https://www.chefkoch.de/rezepte/175281076600733/Lachs-Spinat-Rolle.html",
+ chefRating:4.7,chefVotes:1237,rating:0,minutes:40,workMinutes:30,cookMinutes:10,restMinutes:360,
+ portions:1,portionLabel:"1 Rolle",season:[],category:"Fisch",lastCooked:null,
+ ingredients:[
+ ["125 g","Blattspinat, TK"],["4","Eier (Größe M)"],["etwas","Salz und Pfeffer"],
+ ["50 g","geriebener Käse (z. B. Emmentaler oder Gouda)"],["3 EL","Parmesan, gerieben"],
+ ["200 g","Kräuterfrischkäse"],["250 g","Räucherlachs"],["etwas","Zitronensaft"]
+ ],
+ method:"Spinat auftauen lassen, etwas kleiner schneiden und gut ausdrücken. Eier schaumig schlagen. Spinat, Salz, Pfeffer und geriebenen Käse vorsichtig unterheben. Ein Backblech mit Backpapier auslegen, mit Parmesan bestreuen und die Masse darauf verteilen. Bei 200 °C etwa 10 Minuten backen und vollständig abkühlen lassen. Den Spinatboden umdrehen, mit Kräuterfrischkäse bestreichen, Räucherlachs darauf verteilen und mit Zitronensaft beträufeln. Fest aufrollen, in Frischhaltefolie wickeln und mindestens 6 Stunden kühlen. Anschließend in Scheiben schneiden.",
+ notes:"Chefkoch-Original: ergibt 1 Rolle (laut Rezept für 1 Portion), gut in etwa 6 Stücke schneidbar. Gesamtzeit 40 Minuten plus mindestens 6 Stunden Kühlzeit. Chefkoch-Bewertung 4,7/5 aus 1.237 Bewertungen; getrennt von deiner persönlichen Bewertung gespeichert. Tipp: Spinat nach dem Auftauen gründlich ausdrücken."
+};
+
+
+const pizzaTeigSeed = {
+ id:"italienischer-pizzateig-chefkoch-716331174378295",
+ name:"Italienischer Pizzateig",
+ url:"https://www.chefkoch.de/rezepte/716331174378295/Italienischer-Pizzateig.html",
+ chefRating:4.8,chefVotes:3024,rating:0,minutes:15,workMinutes:15,cookMinutes:0,restMinutes:2910,
+ portions:6,portionLabel:"6 Pizzen",season:[],category:"Grundrezept · Vegan",lastCooked:null,
+ ingredients:[
+ ["500 ml","lauwarmes Wasser"],["25 ml","Olivenöl"],["40 g","frische Hefe"],
+ ["20 g","Salz"],["1 Prise","Zucker"],["925 g","Mehl"]
+ ],
+ method:"Hefe, Salz und Zucker im lauwarmen Wasser mit dem Olivenöl auflösen. Mehl hinzufügen und zu einem glatten Teig kneten. Den Teig 30 Minuten an einem warmen Ort gehen lassen, anschließend zusammenkneten und abgedeckt etwa 2 Tage im Kühlschrank ruhen lassen. Danach in 6 Portionen teilen und zu Pizzen formen. Den Ofen möglichst heiß vorheizen.",
+ notes:"Chefkoch-Original: ergibt 6 runde Pizzen. 15 Minuten Arbeitszeit plus 30 Minuten warme Gehzeit und 48 Stunden Kühlschrankruhe. Die lange Ruhezeit muss 2 Tage vor dem geplanten Pizzatag beginnen. Chefkoch-Bewertung 4,8/5 aus 3.024 Bewertungen; getrennt von deiner persönlichen Bewertung gespeichert."
+};
+
+
+const carbonaraSeed = {
+ id:"spaghetti-carbonara-chefkoch-1491131254215808",
+ name:"Spaghetti Carbonara",
+ url:"https://www.chefkoch.de/rezepte/1491131254215808/Spaghetti-Carbonara.html",
+ chefRating:4.4,chefVotes:817,rating:0,minutes:20,workMinutes:5,cookMinutes:15,restMinutes:0,
+ portions:4,portionLabel:"4 Portionen",season:[],category:"Pasta · Fleisch",lastCooked:null,
+ ingredients:[
+ ["400 g","Spaghetti oder Tortellini"],["200 g","roher Schinken"],["4","Eigelb"],
+ ["50 g","Butter"],["nach Bedarf","Salz und Pfeffer"],["1 Prise","Muskat"],
+ ["nach Bedarf","Parmesan, frisch gerieben"]
+ ],
+ method:"Die Pasta in reichlich Salzwasser bissfest kochen. Den Schinken würfeln und in wenig Butter anbraten. Eigelb in einer großen Schüssel mit Salz, Pfeffer und Muskat verquirlen. Die restliche Butter schaumig rühren und unter das Eigelb mischen. Schinkenwürfel und geriebenen Parmesan unterrühren. Die heißen Nudeln abgießen, sofort zur Eiermischung geben, gründlich vermengen und direkt servieren.",
+ notes:"Chefkoch-Variante ohne Sahne. 20 Minuten Gesamtzeit (5 Minuten Arbeitszeit, 15 Minuten Kochzeit). Chefkoch-Bewertung 4,4/5 aus 817 Bewertungen; getrennt von deiner persönlichen Bewertung gespeichert."
+};
+
+
+const nuggetsSeed = {
+ id:"knusprig-leichte-chicken-nuggets-chefkoch-1402671245176617",
+ name:"Knusprig-leichte Chicken Nuggets",
+ url:"https://www.chefkoch.de/rezepte/1402671245176617/Knusprig-leichte-Chicken-Nuggets.html",
+ chefRating:4.6,chefVotes:401,rating:0,minutes:45,workMinutes:15,cookMinutes:30,restMinutes:0,
+ portions:4,portionLabel:"4 Portionen",season:[],category:"Geflügel · Ofengericht",lastCooked:null,
+ ingredients:[
+ ["1 kg","Hähnchenbrustfilet"],["2","Eier"],["2 Tassen","Mehl"],
+ ["5 Tassen","Cornflakes, ungesüßt"],["nach Geschmack","Salz und Pfeffer oder Hähnchengewürz"],
+ ["etwas","Sonnenblumenöl"],["optional","Parmesan"]
+ ],
+ method:"Backofen auf 200 °C (Umluft 170 °C) vorheizen. Cornflakes fein zerbröseln. Mehl kräftig mit Salz, Pfeffer oder Hähnchengewürz würzen. Mehl, verquirlte Eier und Cornflakes jeweils in einen eigenen Teller geben; nach Wunsch Parmesan unter die Cornflakes mischen. Hähnchenbrust von Sehnen und überschüssigem Fett befreien und in mundgerechte Stücke schneiden. Erst in Mehl, dann in Ei und zuletzt in den Cornflakes wenden. Auf ein leicht geöltes Backblech legen und 15 Minuten backen. Nuggets wenden und weitere 15 Minuten backen. Zum Beispiel mit Curry-Dip und Salat servieren.",
+ notes:"Für 4 Portionen. Chefkoch weist 15 Minuten Gesamtzeit aus, die Zubereitungsanleitung nennt jedoch 2 × 15 Minuten Backzeit zusätzlich zu 15 Minuten Vorbereitung. Für die Wochenplanung rechne ich daher vorsichtshalber mit etwa 45 Minuten. Chefkoch-Bewertung 4,6/5 aus 401 Bewertungen; getrennt von deiner persönlichen Bewertung gespeichert."
+};
+
+let db=load();
+if(!db.recipes.some(r=>r.id===lasagneSeed.id)){db.recipes.push(lasagneSeed);save();}
+if(!db.recipes.some(r=>r.id===lachsSpinatSeed.id)){db.recipes.push(lachsSpinatSeed);save();}
+if(!db.recipes.some(r=>r.id===pizzaTeigSeed.id)){db.recipes.push(pizzaTeigSeed);save();}
+if(!db.recipes.some(r=>r.id===carbonaraSeed.id)){db.recipes.push(carbonaraSeed);save();}
+if(!db.recipes.some(r=>r.id===nuggetsSeed.id)){db.recipes.push(nuggetsSeed);save();}
+function load(){try{let x=JSON.parse(localStorage.getItem("familienkueche_v1"));return x&&x.recipes?x:{recipes:seed,plan:[],settings:{time:"13:00",duration:60,portions:4}}}catch(e){return {recipes:seed,plan:[],settings:{time:"13:00",duration:60,portions:4}}}}
+function save(){localStorage.setItem("familienkueche_v1",JSON.stringify(db))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabs").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));render()});
+function weekDates(){let d=new Date();let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day+7);return Array.from({length:5},(_,i)=>{let x=new Date(d);x.setDate(d.getDate()+i);return x})}
+function fmt(d){return d.toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})}
+function makePlan(){let dates=weekDates();let pool=db.recipes.filter(r=>r.rating>0);if(!pool.length){alert("Bitte bewerte zuerst mindestens ein Rezept mit Sternen. Du kannst dein Testrezept in der Rezeptliste bewerten.");document.querySelector('[data-tab="recipes"]').click();return}
+let used=[];let plan=dates.map((date,i)=>{let options=pool.filter(r=>!used.includes(r.id));if(!options.length)options=pool.slice();options.sort((a,b)=>score(b)-score(a));let top=options.slice(0,Math.min(4,options.length));let chosen=top[Math.floor(Math.random()*top.length)];used.push(chosen.id);return {date:date.toISOString().slice(0,10),recipeId:chosen.id}});db.plan=plan;save();render()}
+function score(r){let s=r.rating*10;if(r.lastCooked){let days=(Date.now()-new Date(r.lastCooked).getTime())/86400000;s+=Math.min(days/3,20)}let month=new Date().getMonth()+1;let seasonal=(month>=9||month<=2)?["Herbst","Winter"]:month>=3&&month<=5?["Frühling"]:["Sommer"];if((r.season||[]).some(x=>seasonal.includes(x)))s+=8;return s}
+function renderWeek(){let el=document.getElementById("weekMeals"),days=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"];document.getElementById("weekLabel").textContent=weekDates()[0].toLocaleDateString("de-DE",{day:"numeric",month:"long"})+" – "+weekDates()[4].toLocaleDateString("de-DE",{day:"numeric",month:"long",year:"numeric"});if(!db.plan.length){el.innerHTML='<div class="empty">Noch kein Wochenplan. Bewerte deine Rezepte und tippe auf „Woche planen“.</div>';return}el.innerHTML=db.plan.map((p,i)=>{let r=db.recipes.find(x=>x.id===p.recipeId);let date=new Date(p.date+"T12:00:00");return `<div class="meal"><div class="row"><div><div class="muted">${fmt(date)}</div><b>${esc(r?.name||"Rezept nicht gefunden")}</b><div class="muted">${r?.minutes||0} Min. · ${r?.category||""}</div></div><button class="btn secondary" onclick="swapMeal(${i})">Tauschen</button></div></div>`}).join("")}
+function renderRecipes(){let el=document.getElementById("recipeList");el.innerHTML=db.recipes.map(r=>`<div class="card"><div class="row"><h3>${esc(r.name)}</h3><span class="tag">${esc(r.category||"Gericht")}</span></div><div class="muted">${r.minutes||0} Min. · ${r.portions||4} Portionen ${r.chefRating?`· Chefkoch ${r.chefRating}/5 (${r.chefVotes})`:""}</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star" aria-label="${n} Sterne" onclick="rate('${r.id}',${n})">${n<=r.rating?"★":"☆"}</button>`).join("")}<span class="muted"> Deine Bewertung: ${r.rating||"offen"}/5</span></div><button class="btn secondary" onclick="details('${r.id}')">Rezeptdetails</button><button class="btn secondary" onclick="markCooked('${r.id}')">Heute gekocht</button><button class="btn danger" onclick="removeRecipe('${r.id}')">Löschen</button></div>`).join("")}
+function rate(id,n){let r=db.recipes.find(x=>x.id===id);r.rating=n;save();render()}
+function markCooked(id){let r=db.recipes.find(x=>x.id===id);r.lastCooked=new Date().toISOString();save();alert("Kochhistorie aktualisiert.");render()}
+function removeRecipe(id){if(confirm("Rezept wirklich löschen?")){db.recipes=db.recipes.filter(x=>x.id!==id);db.plan=db.plan.filter(x=>x.recipeId!==id);save();render()}}
+function details(id){let r=db.recipes.find(x=>x.id===id);alert(r.name+"\n\n"+r.ingredients.map(x=>x.join(" ")).join("\n")+"\n\nZubereitung:\n"+r.method+"\n\nOriginal: "+r.url)}
+function swapMeal(i){let current=db.plan[i].recipeId;let choices=db.recipes.filter(r=>r.rating>0&&r.id!==current);if(!choices.length){alert("Es gibt noch kein anderes bewertetes Rezept. Füge weitere Rezepte hinzu und bewerte sie.");return}let names=choices.map((r,j)=>(j+1)+". "+r.name).join("\n");let n=prompt("Welches Gericht möchtest du einsetzen?\n"+names);let ix=Number(n)-1;if(choices[ix]){db.plan[i].recipeId=choices[ix].id;save();render()}}
+function showAdd(){document.getElementById("addForm").hidden=false}
+function addRecipe(){let name=document.getElementById("newName").value.trim();if(!name){alert("Bitte einen Namen eingeben.");return}let ingredients=document.getElementById("newIngredients").value.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{let m=x.match(/^(\S+)\s+(.*)$/);return m?[m[1],m[2]]:["",x]});db.recipes.push({id:"r-"+Date.now(),name,url:document.getElementById("recipeUrl").value.trim(),ingredients,minutes:Number(document.getElementById("newTime").value)||30,portions:4,rating:0,season:[],category:"Gericht",lastCooked:null,method:""});save();document.getElementById("addForm").hidden=true;["recipeUrl","newName","newIngredients"].forEach(x=>document.getElementById(x).value="");render()}
+function getShopping(){let map=new Map();for(let p of db.plan){let r=db.recipes.find(x=>x.id===p.recipeId);if(!r)continue;for(let [q,n] of r.ingredients){let key=n.toLowerCase();if(!map.has(key))map.set(key,{name:n,qty:[]});if(q)map.get(key).qty.push(q)}}return [...map.values()]}
+function renderShopping(){let list=getShopping();document.getElementById("shoppingList").innerHTML=list.length?list.map(x=>`<div class="ingredient"><input type="checkbox"><span>${esc(x.qty.join(" + "))} ${esc(x.name)}</span></div>`).join(""):'<div class="empty">Erstelle zuerst deinen Wochenplan.</div>'}
+function shoppingText(){return "Einkaufsliste – Familienküche\n"+getShopping().map(x=>"• "+x.qty.join(" + ")+" "+x.name).join("\n")}
+async function shareShopping(){let text=shoppingText();if(navigator.share){try{await navigator.share({title:"Familienküche – Einkaufsliste",text})}catch(e){}}else{await navigator.clipboard.writeText(text);alert("Einkaufsliste kopiert. Du kannst sie jetzt in Bring! einfügen oder teilen.")}}
+async function copyShopping(){try{await navigator.clipboard.writeText(shoppingText());alert("Einkaufsliste kopiert.")}catch(e){alert(shoppingText())}}
+function exportCalendar(){if(!db.plan.length){alert("Bitte zuerst eine Woche planen.");return}let [hh,mm]=db.settings.time.split(":").map(Number),dur=Number(db.settings.duration)||60;let events=db.plan.map(p=>{let r=db.recipes.find(x=>x.id===p.recipeId);let start=new Date(p.date+"T00:00:00");start.setHours(hh,mm,0,0);let end=new Date(start.getTime()+dur*60000);let stamp=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";return "BEGIN:VEVENT\nUID:"+p.date+"-"+p.recipeId+"@familienkueche\nDTSTAMP:"+stamp(new Date())+"\nDTSTART:"+stamp(start)+"\nDTEND:"+stamp(end)+"\nSUMMARY:"+r.name.replace(/[,;]/g," ")+"\nDESCRIPTION:"+((r.url||"Familienküche").replace(/[,;]/g," "))+"\nEND:VEVENT"}).join("\n");let ics="BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Familienkueche//DE\nCALSCALE:GREGORIAN\n"+events+"\nEND:VCALENDAR";download("familienkueche-wochenplan.ics",ics,"text/calendar");alert("Kalenderdatei erstellt. Öffne sie auf deinem iPhone und füge die Termine deinem Kalender hinzu. Bitte prüfe vor dem Import die angezeigten Termine.");}
+function download(name,data,type){let a=document.createElement("a"),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function exportData(){download("familienkueche-sicherung.json",JSON.stringify(db,null,2),"application/json")}
+function importData(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!x.recipes)throw 0;db=x;save();render();alert("Daten erfolgreich importiert.")}catch(err){alert("Datei konnte nicht gelesen werden.")}};rd.readAsText(f)}
+function saveSettings(){db.settings={time:document.getElementById("mealTime").value,duration:Number(document.getElementById("mealDuration").value),portions:Number(document.getElementById("portions").value)};save();alert("Einstellungen gespeichert.")}
+function render(){renderWeek();renderRecipes();renderShopping();document.getElementById("mealTime").value=db.settings.time;document.getElementById("mealDuration").value=String(db.settings.duration);document.getElementById("portions").value=db.settings.portions}
+render();
+</script>
+
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+\n</body></html>
